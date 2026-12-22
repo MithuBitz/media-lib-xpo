@@ -1,58 +1,46 @@
-import { ThemedText } from "@/components/themed-text";
-import { ThemedView } from "@/components/themed-view";
 import { Image } from "expo-image";
 import * as MediaLibrary from "expo-media-library";
-import { useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  FlatList,
-  Pressable,
-  Text,
-  View,
-} from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-export default function AlbumBrowserScreen() {
+export default function PaginatedGalleryScreen() {
   const [permission] = MediaLibrary.usePermissions();
-  const [albums, setAlbums] = useState<MediaLibrary.Album[]>([]);
-  const [selectedAlbum, setSelectedAlbum] = useState<MediaLibrary.Album | null>(
-    null,
-  );
   const [assets, setAssets] = useState<MediaLibrary.Asset[]>([]);
+  const [hasNextPage, setHasNextPage] = useState(false);
   const [loading, setLoading] = useState(false);
+  // refs, not state: onEndReached can fire again before a re-render, and stale state let the same page load twice
+  const endCursor = useRef<string | undefined>(undefined);
+  const loadingRef = useRef(false);
 
-  const loadAlbums = async () => {
-    const list = await MediaLibrary.getAlbumsAsync({
-      includeSmartAlbums: true,
-    });
-    setAlbums(list);
-  };
-
-  const loadAssets = async (album: MediaLibrary.Album | null) => {
+  const loadPage = useCallback(async (append = false) => {
+    if (loadingRef.current) return;
+    loadingRef.current = true;
     setLoading(true);
     try {
       const page = await MediaLibrary.getAssetsAsync({
-        first: 12,
-        album: album ?? undefined,
+        first: 30,
+        after: append ? endCursor.current : undefined,
         mediaType: MediaLibrary.MediaType.photo,
         sortBy: [[MediaLibrary.SortBy.creationTime, false]],
       });
-      setAssets(page.assets);
+      setAssets((current) =>
+        append ? [...current, ...page.assets] : page.assets,
+      );
+      endCursor.current = page.endCursor;
+      setHasNextPage(page.hasNextPage);
+    } catch (e) {
+      console.warn("Failed to load photos", e);
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     if (permission?.granted) {
-      loadAlbums();
-      loadAssets(null); // "Recent" — no album filter
+      loadPage(false);
     }
-  }, [permission?.granted]);
-
-  const selectAlbum = (album: MediaLibrary.Album | null) => {
-    setSelectedAlbum(album);
-    loadAssets(album);
-  };
+  }, [permission?.granted, loadPage]);
 
   if (!permission?.granted) {
     return (
@@ -64,58 +52,27 @@ export default function AlbumBrowserScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-      <ThemedView style={{ flex: 1, padding: 12, gap: 8 }}>
-        <ThemedText style={{ fontWeight: "600" }}>Albums</ThemedText>
+      <View style={{ flex: 1, padding: 12 }}>
         <FlatList
-          horizontal
-          data={[
-            { id: "recent", title: "Recent" } as MediaLibrary.Album,
-            ...albums,
-          ]}
+          data={assets}
           keyExtractor={(item) => item.id}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 8 }}
-          renderItem={({ item }) => {
-            const isRecent = item.id === "recent";
-            const selected = isRecent
-              ? selectedAlbum === null
-              : selectedAlbum?.id === item.id;
-            return (
-              <Pressable
-                onPress={() => selectAlbum(isRecent ? null : item)}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 8,
-                  borderRadius: 16,
-                  backgroundColor: selected ? "#208AEF" : "#eee",
-                }}
-              >
-                <ThemedText style={{ color: selected ? "#fff" : "#000" }}>
-                  {item.title}
-                </ThemedText>
-              </Pressable>
-            );
+          numColumns={3}
+          columnWrapperStyle={{ gap: 4 }}
+          contentContainerStyle={{ gap: 4, paddingBottom: 16 }}
+          renderItem={({ item }) => (
+            <Image
+              source={{ uri: item.uri }}
+              style={{ flex: 1, aspectRatio: 1 }}
+              contentFit="cover"
+            />
+          )}
+          onEndReachedThreshold={0.5}
+          onEndReached={() => {
+            if (hasNextPage) loadPage(true);
           }}
+          ListFooterComponent={loading ? <ActivityIndicator /> : null}
         />
-        {loading ? (
-          <ActivityIndicator />
-        ) : (
-          <FlatList
-            data={assets}
-            keyExtractor={(item) => item.id}
-            numColumns={3}
-            columnWrapperStyle={{ gap: 4 }}
-            contentContainerStyle={{ gap: 4 }}
-            renderItem={({ item }) => (
-              <Image
-                source={{ uri: item.uri }}
-                style={{ flex: 1, aspectRatio: 1 }}
-                contentFit="cover"
-              />
-            )}
-          />
-        )}
-      </ThemedView>
+      </View>
     </SafeAreaView>
   );
 }
