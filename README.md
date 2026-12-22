@@ -1,56 +1,176 @@
-# Welcome to your Expo app 👋
+<div align="center">
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+# 📸 Media Library Explorer
 
-## Get started
+**A cross-platform photo gallery built with Expo and `expo-media-library`.**
+It reads the device's photos and albums and shows them in a fast, paginated grid.
 
-1. Install dependencies
+![Expo SDK](https://img.shields.io/badge/Expo_SDK-55-000020?logo=expo&logoColor=white)
+![React Native](https://img.shields.io/badge/React_Native-0.83-61DAFB?logo=react&logoColor=black)
+![React](https://img.shields.io/badge/React-19.2-61DAFB?logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
+![Bun](https://img.shields.io/badge/Bun-package_manager-F9F1E1?logo=bun&logoColor=black)
 
-   ```bash
-   npm install
-   ```
+</div>
 
-2. Start the app
+---
 
-   ```bash
-   npx expo start
-   ```
+## ✨ Features
 
-In the output, you'll find options to open the app in a
+- **Media library access**: asks for photo permissions on iOS and Android through `expo-media-library`.
+- **Gallery grid**: a 3-column grid of photos, newest first, drawn with `expo-image`.
+- **Album browser**: a row of album chips at the top (smart albums included) to filter photos by album.
+- **Pagination**: loads photos in pages using cursors (`endCursor` / `hasNextPage`).
+- **Infinite scroll**: the next page loads by itself as you near the bottom of the list.
+- **Light and dark themes** and file-based navigation with **Expo Router**.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+---
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## 🌿 Branches
 
-## Get a fresh project
+Each branch is one stage of the project, so you can check one out to see that step on its own.
 
-When you're ready, run:
+| Branch | Status | What it contains |
+| --- | --- | --- |
+| [`main`](https://github.com/MithuBitz/media-lib-xpo/tree/main) | Stable | Basic media library access, a gallery grid and an **album browser**. The first 12 photos of the selected album are shown. |
+| [`paginated`](https://github.com/MithuBitz/media-lib-xpo/tree/paginated) | In progress | Builds on `main` and adds **cursor-based pagination**: first with a *Load more* button, then with **infinite scroll** (30 photos per page). |
 
-```bash
-npm run reset-project
+### Commit history
+
+```text
+paginated ─┬─ 6142f39  infinite scroll added
+           └─ 3dc5c8e  pagination added with button
+main ──────┬─ 26aad8e  implement album image
+           ├─ 467c9f9  show images in a grid like gallery
+           ├─ 835563a  implement media library basic
+           └─ 009eed0  initial commit
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+<details>
+<summary><b>How the infinite scroll works</b></summary>
 
-### Other setup steps
+`src/app/index.tsx` on the `paginated` branch calls `MediaLibrary.getAssetsAsync({ first: 30, after: endCursor })`
+from the `FlatList`'s `onEndReached` handler. The cursor and the "is loading" flag are kept in `useRef`, not in state.
+`onEndReached` can fire twice before React re-renders, and a ref stops the same page from loading twice.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+</details>
 
-## Learn more
+---
 
-To learn more about developing your project with Expo, look at the following resources:
+## 🛠 Tech Stack
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+| Area | Library |
+| --- | --- |
+| Framework | [Expo SDK 55](https://docs.expo.dev/versions/v55.0.0/), React Native 0.83, React 19 |
+| Navigation | [Expo Router](https://docs.expo.dev/router/introduction/) (file-based, typed routes) |
+| Media | [`expo-media-library`](https://docs.expo.dev/versions/v55.0.0/sdk/media-library/), [`expo-image`](https://docs.expo.dev/versions/v55.0.0/sdk/image/) |
+| Animation | `react-native-reanimated`, `react-native-worklets` |
+| Tooling | TypeScript, ESLint (`eslint-config-expo`), React Compiler, Bun |
+| Build | [EAS Build](https://docs.expo.dev/build/introduction/) with a development client |
 
-## Join the community
+---
 
-Join our community of developers creating universal apps.
+## 📁 Project Structure
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```text
+media-lib-xpo/
+├── src/
+│   ├── app/                 # Routes (Expo Router)
+│   │   ├── _layout.tsx      # Root layout: theme provider + tabs
+│   │   ├── index.tsx        # Gallery screen (album browser / paginated grid)
+│   │   └── explore.tsx      # Explore tab
+│   ├── components/          # Shared UI (themed text/view, tabs, collapsible…)
+│   ├── constants/           # Theme colors, fonts, spacing
+│   └── hooks/               # useColorScheme, useTheme
+├── assets/                  # Icons, splash and images
+├── app.json                 # Expo config, permissions and plugins
+└── eas.json                 # EAS build profiles
+```
+
+---
+
+## 🚀 Getting Started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) LTS and [Bun](https://bun.sh/)
+- An Android or iOS device or emulator
+- An [Expo account](https://expo.dev/signup) if you want to build with EAS
+
+> [!IMPORTANT]
+> The app uses `expo-media-library` with granular permissions and `expo-dev-client`, so it needs a
+> **development build**. It will not run fully in Expo Go.
+
+### 1. Clone and install
+
+```bash
+git clone https://github.com/MithuBitz/media-lib-xpo.git
+cd media-lib-xpo
+git checkout paginated   # or stay on main
+bun install
+```
+
+### 2. Make a development build
+
+Build locally:
+
+```bash
+bunx expo run:android    # or: bunx expo run:ios
+```
+
+Or build in the cloud with EAS:
+
+```bash
+bunx eas-cli build --profile development --platform android
+```
+
+### 3. Start the dev server
+
+```bash
+bun run start
+```
+
+Open the app on your device, then allow photo access when asked.
+
+---
+
+## 📜 Scripts
+
+| Command | Description |
+| --- | --- |
+| `bun run start` | Start the Expo dev server |
+| `bun run android` | Start and open on Android |
+| `bun run ios` | Start and open on iOS |
+| `bun run web` | Start the web version (the media library is not supported on web) |
+| `bun run lint` | Run ESLint |
+| `bunx tsc --noEmit` | Type-check the project |
+
+---
+
+## 🔐 Permissions
+
+Set in [`app.json`](app.json) through the `expo-media-library` config plugin:
+
+- **iOS**: photo library read and save access (`photosPermission`, `savePhotosPermission`).
+- **Android**: `READ_MEDIA_IMAGES`, `READ_MEDIA_VIDEO`, `READ_MEDIA_AUDIO`, `READ_MEDIA_VISUAL_USER_SELECTED`,
+  `ACCESS_MEDIA_LOCATION`, and the older `READ/WRITE_EXTERNAL_STORAGE` for earlier Android versions.
+
+---
+
+## 🗺 Roadmap
+
+- [x] Media library access and a gallery grid
+- [x] Album browser
+- [x] Pagination with a *Load more* button
+- [x] Infinite scroll
+- [ ] Album filter together with infinite scroll
+- [ ] Full-screen photo viewer
+- [ ] Video support
+
+---
+
+<div align="center">
+
+Built by [MithuBitz](https://github.com/MithuBitz) with [Expo](https://expo.dev)
+
+</div>
